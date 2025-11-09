@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\API_UsuarioController;
 use App\Http\Controllers\Api\API_HorarioController;
+use App\Http\Controllers\Api\API_MateriaController;
 use App\Http\Controllers\Api\API_AuthController;
 
 
@@ -17,3 +18,5 @@ Route::get('/horarios',[API_HorarioController::class, 'listar']);
 Route::get('/horarios/{id}',[API_HorarioController::class, 'ver']);
 Route::put('/horarios/{id}',[API_HorarioController::class, 'actualizar']);
 Route::delete('/horarios/{id}', [API_HorarioController::class, 'eliminar']);
+
+Route::post('/materias',[API_MateriaController::class, 'guardar']);
