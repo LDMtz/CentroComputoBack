@@ -81,6 +81,32 @@ class API_MateriaController extends Controller
         ], 200);
     }
 
+    public function eliminar($id)
+    {
+        $materia = Materia::find($id);
+
+        if (!$materia) {
+            return response()->json([
+                'mensaje' => 'Materia no encontrada.',
+            ], 404);
+        }
+
+        if (!$materia->esta_activo) {
+            return response()->json([
+                'mensaje' => 'La materia ya está inactiva.',
+            ], 409);
+        }
+
+        // Desactivar materia
+        $materia->esta_activo = false;
+        $materia->save();
+
+        return response()->json([
+            'mensaje' => 'Materia desactivada correctamente.',
+            'materia' => $materia,
+        ], 200);
+    }
+
     protected function validarRequestGuardar(Request $request)
     {   
         $validated = $request->validate([
