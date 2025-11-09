@@ -45,6 +45,22 @@ class API_MateriaController extends Controller
         ], 200);
     }
 
+    public function ver($id)
+    {
+        $materia = Materia::find($id);
+
+        if (!$materia) {
+            return response()->json([
+                'mensaje' => 'Materia no encontrada'
+            ], 404);
+        }
+
+        return response()->json([
+            'mensaje' => 'Materia obtenida correctamente',
+            'materia' => $materia,
+        ], 200);
+    }
+
     protected function validarRequestGuardar(Request $request)
     {   
         $validated = $request->validate([
