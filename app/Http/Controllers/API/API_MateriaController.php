@@ -19,6 +19,32 @@ class API_MateriaController extends Controller
         ], 201);
     }
 
+    public function listar(Request $request)
+    {
+        $validated = $this->validarRequestListar($request);
+
+        $query = Materia::query();
+
+        if (!empty($validated['nombre'])) {
+            $query->where('nombre', $validated['nombre']);
+        }
+
+        if (isset($validated['esta_activo'])) {
+            $query->where('esta_activo', $validated['esta_activo']);
+        }
+
+        $orderBy = $validated['order_by'] ?? 'nombre';
+        $order = $validated['order'] ?? 'asc';
+
+        $materias = $query->orderBy($orderBy, $order)->get();
+
+        return response()->json([
+            'mensaje' => 'Consulta de materias realizada correctamente',
+            'total' => $materias->count(),
+            'materias' => $materias,
+        ], 200);
+    }
+
     protected function validarRequestGuardar(Request $request)
     {   
         $validated = $request->validate([
@@ -39,5 +65,33 @@ class API_MateriaController extends Controller
         ]);
 
         return $validated;
+    }
+
+    private function validarRequestListar(Request $request)
+    {
+        /* NOTAS
+            Parámetros disponibles para filtrar:
+                - nombre: Texto (máx. 100 caracteres). Coincidencia exacta.
+                - esta_activo: 1 = Activo, 0 = Inactivo
+                - order_by: nombre, esta_activo
+                - order: asc (por defecto), desc
+
+            Todos los filtros son opcionales
+            Los filtros se pueden combinar entre sí
+        */
+
+        return $request->validate([
+            'nombre' => 'nullable|string|max:100|filled',
+            'esta_activo' => 'nullable|boolean',
+            'order_by' => 'nullable|in:nombre,esta_activo',
+            'order' => 'nullable|in:asc,desc'
+        ], [
+            'nombre.string' => 'El nombre debe ser texto.',
+            'nombre.max' => 'El nombre no debe superar los 100 caracteres.',
+            'nombre.filled' => 'El nombre no puede estar vacío.',
+            'esta_activo.boolean' => 'El estado debe ser verdadero o falso.',
+            'order_by.in' => 'Solo se permite ordenar por nombre o esta_activo.',
+            'order.in' => 'El orden solo puede ser ascendente o descendente.'
+        ]);
     }
 }

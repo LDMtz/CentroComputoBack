@@ -20,3 +20,4 @@ Route::put('/horarios/{id}',[API_HorarioController::class, 'actualizar']);
 Route::delete('/horarios/{id}', [API_HorarioController::class, 'eliminar']);
 
 Route::post('/materias',[API_MateriaController::class, 'guardar']);
+Route::get('/materias',[API_MateriaController::class, 'listar']);
