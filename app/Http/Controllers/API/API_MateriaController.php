@@ -61,6 +61,26 @@ class API_MateriaController extends Controller
         ], 200);
     }
 
+    public function actualizar(Request $request, $id)
+    {
+        $materia = Materia::find($id);
+
+        if (!$materia) {
+            return response()->json([
+                'mensaje' => 'Materia no encontrada.'
+            ], 404);
+        }
+
+        $validated = $this->validarRequestActualizar($request, $id);
+
+        $materia->update($validated);
+
+        return response()->json([
+            'mensaje' => 'Materia actualizada correctamente.',
+            'materia' => $materia,
+        ], 200);
+    }
+
     protected function validarRequestGuardar(Request $request)
     {   
         $validated = $request->validate([
@@ -108,6 +128,24 @@ class API_MateriaController extends Controller
             'esta_activo.boolean' => 'El estado debe ser verdadero o falso.',
             'order_by.in' => 'Solo se permite ordenar por nombre o esta_activo.',
             'order.in' => 'El orden solo puede ser ascendente o descendente.'
+        ]);
+    }
+
+    protected function validarRequestActualizar(Request $request, $id)
+    {
+        return $request->validate([
+            'nombre' => 'sometimes|string|max:100|unique:materias,nombre,' . $id,
+            'descripcion' => 'nullable|string|max:255',
+            'esta_activo' => 'sometimes|boolean',
+        ], [
+            'nombre.string' => 'El nombre debe ser una cadena de texto.',
+            'nombre.max' => 'El nombre no puede contener más de 100 caracteres.',
+            'nombre.unique' => 'Ya existe una materia registrada con este nombre.',
+
+            'descripcion.string' => 'La descripción debe ser una cadena de texto.',
+            'descripcion.max' => 'La descripción no puede contener más de 255 caracteres.',
+
+            'esta_activo.boolean' => 'El estado debe ser verdadero o falso.',
         ]);
     }
 }
