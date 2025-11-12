@@ -77,4 +77,19 @@ class API_UsuarioController extends Controller
 
     }
 
+    public function ver($id)
+    {
+        $usuario = Usuario::with('empleado', 'rol')->find($id);
+
+        if (!$usuario) {
+            return response()->json([
+                'mensaje' => 'Usuario no encontrado'
+            ], 404);
+        }
+
+        return response()->json([
+            'usuario' => $usuario
+        ], 200);
+    }
+
 }
