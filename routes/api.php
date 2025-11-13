@@ -6,8 +6,10 @@ use App\Http\Controllers\Api\API_UsuarioController;
 use App\Http\Controllers\Api\API_HorarioController;
 use App\Http\Controllers\Api\API_MateriaController;
 use App\Http\Controllers\Api\API_AuthController;
+use App\Http\Controllers\API\API_OcupacionController;
 
 
+Route::post('/ocupacion', [API_OcupacionController::class, 'obtenerOcupacion']);
 Route::post('/auth/login',[API_AuthController::class, 'iniciar']);
 Route::post('/auth/logout', [API_AuthController::class, 'cerrar'])->middleware('auth:sanctum');
 
