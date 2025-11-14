@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 use App\Models\Empleado;
 use App\Models\Usuario;
@@ -90,6 +91,152 @@ class API_UsuarioController extends Controller
         return response()->json([
             'usuario' => $usuario
         ], 200);
+    }
+
+    public function listar(Request $request)
+    {
+        $validated = $this->validarRequestListar($request);
+
+        $query = Usuario::query()->with(['rol', 'empleado']);
+
+        $this->aplicarFiltrosListar($query, $validated);
+        $this->aplicarOrdenamientoListar($query, $validated);
+
+        $usuarios = $query->get();
+
+        return response()->json([
+            'mensaje' => 'Consulta de usuarios realizada correctamente',
+            'total' => $usuarios->count(),
+            'usuarios' => $usuarios
+        ], 200);
+    }
+    
+    private function validarRequestListar(Request $request)
+    {
+        /* NOTAS
+            Parámetros disponibles:
+
+            Filtros:
+            - correo: string, exacto
+            - id_rol: entero
+            - id_empleado: entero
+            - esta_activo: 0|1
+            - nombre: string búsqueda parcial
+            - apellido_paterno: string búsqueda parcial
+            - apellido_materno: string búsqueda parcial
+            - id_materia: entero (usuarios que tengan asignada cierta materia)
+
+            Ordenamiento:
+            - order_by:
+                correo, id_rol, id_empleado, esta_activo,
+                nombre, apellido_paterno, apellido_materno
+            - order: asc|desc
+        */
+
+        //Verificar parámetros no permitidos
+        $permitidos = [
+            'correo', 'id_rol', 'id_empleado', 'esta_activo',
+            'nombre', 'apellido_paterno', 'apellido_materno',
+            'id_materia', 'order_by', 'order'
+        ];
+        
+        $recibidos = array_keys($request->all());
+        $noPermitidos = array_diff($recibidos, $permitidos);
+        
+        if (!empty($noPermitidos)) {
+            throw ValidationException::withMessages([
+                'parametros_no_permitidos' => [
+                    'Parámetros no válidos: ' . implode(', ', $noPermitidos)
+                ]
+            ]);
+        }
+
+        return $request->validate([
+            'correo' => 'nullable|string|email|max:150',
+            'id_rol' => 'nullable|integer|exists:roles,id',
+            'id_empleado' => 'nullable|integer|exists:empleados,id',
+            'esta_activo' => 'nullable|boolean',
+
+            'nombre' => 'nullable|string|max:100',
+            'apellido_paterno' => 'nullable|string|max:100',
+            'apellido_materno' => 'nullable|string|max:100',
+
+            'id_materia' => 'nullable|integer|exists:materias,id',
+
+            'order_by' => 'nullable|in:correo,id_rol,id_empleado,esta_activo,nombre,apellido_paterno,apellido_materno',
+            'order' => 'nullable|in:asc,desc',
+
+        ], [
+            'correo.string' => 'El correo debe ser una cadena de texto.',
+            'correo.email' => 'El correo debe tener un formato válido.',
+            'correo.max' => 'El correo no debe superar los 150 caracteres.',
+            'id_rol.integer' => 'El ID del rol debe ser un número entero.',
+            'id_rol.exists' => 'El rol seleccionado no existe en el sistema.',
+            'id_empleado.integer' => 'El ID del empleado debe ser un número entero.',
+            'id_empleado.exists' => 'El empleado seleccionado no existe en el sistema.',
+            'esta_activo.boolean' => 'El estado debe ser verdadero (1) o falso (0).',
+            'nombre.string' => 'El nombre del empleado debe ser texto.',
+            'nombre.max' => 'El nombre del empleado no debe superar los 100 caracteres.',
+            'apellido_paterno.string' => 'El apellido paterno debe ser texto.',
+            'apellido_paterno.max' => 'El apellido paterno no debe superar los 100 caracteres.',
+            'apellido_materno.string' => 'El apellido materno debe ser texto.',
+            'apellido_materno.max' => 'El apellido materno no debe superar los 100 caracteres.',
+            'id_materia.integer' => 'El ID de la materia debe ser un número entero.',
+            'id_materia.exists' => 'La materia seleccionada no existe en el sistema.',
+            'order_by.in' => 'El valor de order_by no es válido. Los campos permitidos son: correo, id_rol, id_empleado, esta_activo, nombre, apellido_paterno, apellido_materno.',
+            'order.in' => 'El orden solo puede ser ascendente (asc) o descendente (desc).',
+        ]);
+    }
+
+    private function aplicarFiltrosListar($query, array $validated)
+    {
+        if (!empty($validated['correo']))
+            $query->where('usuarios.correo', $validated['correo']);
+
+        if (!empty($validated['id_rol']))
+            $query->where('usuarios.id_rol', $validated['id_rol']);
+
+        if (!empty($validated['id_empleado']))
+            $query->where('usuarios.id_empleado', $validated['id_empleado']);
+
+        if (isset($validated['esta_activo']))
+            $query->where('usuarios.esta_activo', $validated['esta_activo']);
+
+        if (!empty($validated['nombre']))
+            $query->whereHas('empleado', function ($q) use ($validated) {
+                $q->where('empleados.nombre', 'like', '%' . $validated['nombre'] . '%');
+            });
+
+        if (!empty($validated['apellido_paterno']))
+            $query->whereHas('empleado', function ($q) use ($validated) {
+                $q->where('empleados.apellido_paterno', 'like', '%' . $validated['apellido_paterno'] . '%');
+            });
+
+        if (!empty($validated['apellido_materno']))
+            $query->whereHas('empleado', function ($q) use ($validated) {
+                $q->where('empleados.apellido_materno', 'like', '%' . $validated['apellido_materno'] . '%');
+            });
+
+        if (!empty($validated['id_materia']))
+            $query->whereHas('materias', function ($q) use ($validated) {
+                $q->where('materias.id', $validated['id_materia']);
+            });
+    }
+
+    private function aplicarOrdenamientoListar($query, array $validated)
+    {
+        $orderBy = $validated['order_by'] ?? 'correo';
+        $order = $validated['order'] ?? 'asc';
+
+        // Campos permitidos: correo, id_rol, id_empleado, esta_activo ,nombre, apellido_paterno, apellido_materno
+        if (in_array($orderBy, ['correo', 'id_rol', 'id_empleado', 'esta_activo'])) {
+            $query->orderBy($orderBy, $order);
+        } else {
+            // Orden por datos del empleado (JOIN)
+            $query->join('empleados', 'empleados.id', '=', 'usuarios.id_empleado')
+                ->orderBy("empleados.$orderBy", $order)
+                ->select('usuarios.*'); // evitar conflicto de columnas
+        }
     }
 
 }
