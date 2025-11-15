@@ -110,6 +110,119 @@ class API_UsuarioController extends Controller
             'usuarios' => $usuarios
         ], 200);
     }
+
+    public function actualizar(Request $request, $id)
+    {
+        $usuario = Usuario::with('empleado')->find($id);
+
+        if (!$usuario)
+            return response()->json(['mensaje' => 'Usuario no encontrado.'], 404);
+
+        $validated = $this->validarRequestActualizar($request);
+
+        // Datos para la tabla usuarios
+        $datosUsuario = array_intersect_key($validated, array_flip([
+            'id_rol',
+            'contrasena',
+            'esta_activo',
+        ]));
+
+        if (isset($datosUsuario['contrasena']))
+            $datosUsuario['contrasena'] = Hash::make($datosUsuario['contrasena']);
+
+        // Datos para la tabla empleados
+        $datosEmpleado = array_intersect_key($validated, array_flip([
+            'nombre',
+            'apellido_paterno',
+            'apellido_materno',
+            'fecha_nacimiento',
+            'telefono',
+            'url_foto',
+        ]));
+
+        // Si viene esta_activo, actualizar en tabla empleado y usuario
+        if (isset($datosUsuario['esta_activo'])) 
+            $datosEmpleado['esta_activo'] = $datosUsuario['esta_activo'];
+
+        if (empty($datosUsuario) && empty($datosEmpleado))
+            return response()->json([
+                'mensaje' => 'No se envió ningún dato válido para actualizar.'
+            ], 422);
+
+        DB::beginTransaction();
+        try {
+
+            //Actualizamos al empleado y al usuario
+            if (!empty($datosEmpleado))
+                $usuario->empleado->update($datosEmpleado);
+
+            if (!empty($datosUsuario))
+                $usuario->update($datosUsuario);
+
+            //TODO: Faltaria actualizar fotografia en el local storage
+
+            DB::commit();
+
+            return response()->json([
+                'mensaje' => 'Usuario actualizado correctamente.',
+                'usuario' => $usuario->fresh('empleado'),
+            ], 200);
+
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'mensaje' => 'Error al actualizar.',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    private function validarRequestActualizar(Request $request)
+    {
+        $permitidos = [
+            'id_rol','esta_activo','contrasena',
+            'nombre','apellido_paterno','apellido_materno',
+            'fecha_nacimiento', 'telefono', 'url_foto'
+        ];
+
+        // Obtener campos enviados
+        $campos = $request->all();
+        $noPermitidos = array_diff(array_keys($campos), $permitidos);
+
+        if (!empty($noPermitidos)) {
+            throw ValidationException::withMessages([
+                'parametros_no_permitidos' => [
+                    'No se pueden actualizar o no existe en la BD: ' . implode(', ', $noPermitidos)
+                ]
+            ]);
+        }
+
+        return $request->validate([
+            'id_rol' => 'sometimes|exists:roles,id',
+            'contrasena' => 'sometimes|string',
+            'esta_activo' => 'sometimes|boolean',
+
+            'nombre' => 'sometimes|string',
+            'apellido_paterno' => 'sometimes|string',
+            'apellido_materno' => 'sometimes|string',
+            'fecha_nacimiento' => 'sometimes|date',
+            'telefono' => 'sometimes|string',
+            'url_foto' => 'sometimes|string|nullable',
+        ], [
+            'id_rol.exists' => 'El rol proporcionado no existe.',
+            'contrasena.string' => 'La contraseña debe ser un texto.',
+            'esta_activo.boolean' => 'El estado debe ser verdadero o falso.',
+
+            'nombre.string' => 'El nombre debe ser una cadena.',
+            'apellido_paterno.string' => 'El apellido paterno debe ser texto.',
+            'apellido_materno.string' => 'El apellido materno debe ser texto.',
+            'fecha_nacimiento.date' => 'La fecha debe ser válida.',
+            'telefono.string' => 'El teléfono debe ser texto.',
+            'url_foto.string' => 'La URL debe ser texto.',
+        ]);
+    }
     
     private function validarRequestListar(Request $request)
     {
@@ -146,7 +259,7 @@ class API_UsuarioController extends Controller
         if (!empty($noPermitidos)) {
             throw ValidationException::withMessages([
                 'parametros_no_permitidos' => [
-                    'Parámetros no válidos: ' . implode(', ', $noPermitidos)
+                    'Parámetros no permitidos: ' . implode(', ', $noPermitidos)
                 ]
             ]);
         }
