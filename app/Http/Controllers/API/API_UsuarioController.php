@@ -179,6 +179,37 @@ class API_UsuarioController extends Controller
         }
     }
 
+    public function eliminar($id)
+    {
+        $usuario = Usuario::find($id);
+
+        if (!$usuario)
+            return response()->json([
+                'mensaje' => 'Usuario no encontrado.',
+            ], 404);
+
+        if (!$usuario->esta_activo)
+            return response()->json([
+                'mensaje' => 'El usuario ya está inactivo.',
+            ], 409);
+
+        // Desactivar usuario
+        $usuario->esta_activo = false;
+        $usuario->save();
+
+        // Desactivar empleado relacionado
+        $empleado = $usuario->empleado;
+        if ($empleado && $empleado->esta_activo) {
+            $empleado->esta_activo = false;
+            $empleado->save();
+        }
+
+        return response()->json([
+            'mensaje' => 'Usuario y empleado desactivados correctamente.',
+            'usuario' => $usuario->fresh('empleado'),
+        ], 200);
+    }
+
     private function validarRequestActualizar(Request $request)
     {
         $permitidos = [
