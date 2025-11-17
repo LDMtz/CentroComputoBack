@@ -64,8 +64,7 @@ class API_UsuarioController extends Controller
 
             return response()->json([
                 'mensaje' => 'Usuario y empleado creados correctamente',
-                'usuario' => $usuario,
-                'empleado' => $empleado,
+                'usuario' => $usuario->fresh(['empleado', 'rol']),
             ], 201);
 
         } catch (\Exception $e) {
@@ -97,7 +96,7 @@ class API_UsuarioController extends Controller
     {
         $validated = $this->validarRequestListar($request);
 
-        $query = Usuario::query()->with(['rol', 'empleado']);
+        $query = Usuario::query()->with(['empleado','rol']);
 
         $this->aplicarFiltrosListar($query, $validated);
         $this->aplicarOrdenamientoListar($query, $validated);
@@ -165,7 +164,7 @@ class API_UsuarioController extends Controller
 
             return response()->json([
                 'mensaje' => 'Usuario actualizado correctamente.',
-                'usuario' => $usuario->fresh('empleado'),
+                'usuario' => $usuario->fresh(['empleado', 'rol']),
             ], 200);
 
         } catch (\Exception $e) {
@@ -206,7 +205,7 @@ class API_UsuarioController extends Controller
 
         return response()->json([
             'mensaje' => 'Usuario y empleado desactivados correctamente.',
-            'usuario' => $usuario->fresh('empleado'),
+            'usuario' => $usuario->fresh(['empleado', 'rol']),
         ], 200);
     }
 
