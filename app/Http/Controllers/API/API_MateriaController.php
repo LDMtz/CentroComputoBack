@@ -142,6 +142,17 @@ class API_MateriaController extends Controller
             Los filtros se pueden combinar entre sí
         */
 
+        $permitidos = ['nombre','esta_activo','order_by','order'];
+
+        $recibidos = array_keys($request->all());
+        $noPermitidos = array_diff($recibidos, $permitidos);
+
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error'   => 'Parámetros incorrectos o no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
+
         return $request->validate([
             'nombre' => 'nullable|string|max:100|filled',
             'esta_activo' => 'nullable|boolean',

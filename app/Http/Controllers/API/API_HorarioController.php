@@ -221,6 +221,19 @@ class API_HorarioController extends Controller
             Todos los filtros son opcionales
             Los filtros se pueden combinar entre sí
         */
+
+        $permitidos = ['hora_inicio','hora_fin','esta_activo', 'order_by','order'];
+
+        $recibidos = array_keys($request->all());
+        $noPermitidos = array_diff($recibidos, $permitidos);
+
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error' => 'Parámetros incorrectos o no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
+
+
         return $request->validate([
             'hora_inicio' => 'nullable|date_format:H:i',
             'hora_fin'    => 'nullable|date_format:H:i',
