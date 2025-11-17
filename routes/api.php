@@ -12,12 +12,15 @@ Route::post('/auth/login',[API_AuthController::class, 'iniciar']);
 Route::post('/auth/logout', [API_AuthController::class, 'cerrar'])->middleware('auth:sanctum');
 
 Route::post('/usuarios',[API_UsuarioController::class, 'guardar']);
+Route::get('/usuarios',[API_UsuarioController::class, 'listar']);
 Route::get('/usuarios/{id}',[API_UsuarioController::class, 'ver']);
+Route::patch('/usuarios/{id}',[API_UsuarioController::class, 'actualizar']);
+Route::delete('/usuarios/{id}', [API_UsuarioController::class, 'eliminar']);
 
 Route::post('/horarios',[API_HorarioController::class, 'guardar']);
 Route::get('/horarios',[API_HorarioController::class, 'listar']);
 Route::get('/horarios/{id}',[API_HorarioController::class, 'ver']);
-Route::put('/horarios/{id}',[API_HorarioController::class, 'actualizar']);
+Route::patch('/horarios/{id}',[API_HorarioController::class, 'actualizar']);
 Route::delete('/horarios/{id}', [API_HorarioController::class, 'eliminar']);
 
 Route::post('/materias',[API_MateriaController::class, 'guardar']);
