@@ -20,7 +20,7 @@ Route::delete('/usuarios/{id}', [API_UsuarioController::class, 'eliminar']);
 Route::post('/horarios',[API_HorarioController::class, 'guardar']);
 Route::get('/horarios',[API_HorarioController::class, 'listar']);
 Route::get('/horarios/{id}',[API_HorarioController::class, 'ver']);
-Route::put('/horarios/{id}',[API_HorarioController::class, 'actualizar']);
+Route::patch('/horarios/{id}',[API_HorarioController::class, 'actualizar']);
 Route::delete('/horarios/{id}', [API_HorarioController::class, 'eliminar']);
 
 Route::post('/materias',[API_MateriaController::class, 'guardar']);

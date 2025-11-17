@@ -75,14 +75,14 @@ class API_HorarioController extends Controller
             ], 404);
         }
 
-        $validated = $this->validarRequestActualizar($request, $id);
+        $validated = $this->validarRequestActualizar($request, $id, $horario);
 
         // Guardar cambios
         $horario->update($validated);
 
         return response()->json([
             'mensaje' => 'Horario actualizado correctamente',
-            'horario' => $horario,
+            'horario' => $horario->fresh(),
         ], 200);
     }
 
@@ -153,32 +153,56 @@ class API_HorarioController extends Controller
         return $validated;
     }
 
-    protected function validarRequestActualizar(Request $request, $id)
+    protected function validarRequestActualizar(Request $request, $id, $horarioActual)
     {
+        $permitidos = ['hora_inicio', 'hora_fin', 'esta_activo'];
+        $noPermitidos = array_diff(array_keys($request->all()), $permitidos);
+
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error'   => 'Parámetros no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
+
+        if (!$request->hasAny($permitidos))
+            abort(response()->json([
+                'mensaje' => 'Debe proporcionar al menos un campo para actualizar.'
+            ], 422));
+
         $validated = $request->validate([
-            'hora_inicio' => 'required|date_format:H:i',
-            'hora_fin'    => 'required|date_format:H:i|after:hora_inicio',
-            'esta_activo' => 'boolean',
+            'hora_inicio' => 'sometimes|date_format:H:i',
+            'hora_fin'    => 'sometimes|date_format:H:i',
+            'esta_activo' => 'sometimes|boolean',
         ], [
-            'hora_inicio.required'    => 'La hora de inicio es obligatoria.',
             'hora_inicio.date_format' => 'La hora de inicio debe tener el formato HH:MM (24 horas).',
-            'hora_fin.required'       => 'La hora de fin es obligatoria.',
             'hora_fin.date_format'    => 'La hora de fin debe tener el formato HH:MM (24 horas).',
-            'hora_fin.after'          => 'La hora de fin debe ser posterior a la hora de inicio.',
             'esta_activo.boolean'     => 'El estado activo debe ser verdadero o falso.',
         ]);
 
-        // Validar duplicado EXCLUYENDO el mismo ID
-        $existe = Horario::where('hora_inicio', $validated['hora_inicio'])
-            ->where('hora_fin', $validated['hora_fin'])
-            ->where('id', '!=', $id)
-            ->exists();
+        //Si se van a modificar las horas
+        if ($request->hasAny(['hora_inicio', 'hora_fin'])){
 
-        if ($existe) {
-            abort(response()->json([    
-                'mensaje' => 'Error de validación',
-                'error' => 'Ya existe un horario con el mismo rango de horas.',
-            ], 422));
+            // Determinar horas a comparar
+            $validated['hora_inicio'] = $validated['hora_inicio'] ?? $horarioActual->hora_inicio;
+            $validated['hora_fin'] = $validated['hora_fin'] ?? $horarioActual->hora_fin;
+
+            if (strtotime($validated['hora_fin']) <= strtotime($validated['hora_inicio']))
+                abort(response()->json([
+                    'mensaje' => 'Error de validación',
+                    'error'   => 'La hora de fin debe ser posterior a la hora de inicio.',
+                ], 422));
+            
+            // Validar duplicado EXCLUYENDO el mismo ID
+            $existe = Horario::where('hora_inicio', $validated['hora_inicio'])
+                ->where('hora_fin', $validated['hora_fin'])
+                ->where('id', '!=', $id)
+                ->exists();
+
+            if ($existe)
+                abort(response()->json([    
+                    'mensaje' => 'Error de validación',
+                    'error' => 'Ya existe un horario con el mismo rango de horas.',
+                ], 422));
         }
 
         return $validated;
