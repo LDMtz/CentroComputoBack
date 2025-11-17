@@ -103,7 +103,7 @@ class API_MateriaController extends Controller
 
         return response()->json([
             'mensaje' => 'Materia desactivada correctamente.',
-            'materia' => $materia,
+            'materia' => $materia->fresh(),
         ], 200);
     }
 
@@ -159,6 +159,20 @@ class API_MateriaController extends Controller
 
     protected function validarRequestActualizar(Request $request, $id)
     {
+        $permitidos = ['nombre', 'descripcion', 'esta_activo'];
+        $noPermitidos = array_diff(array_keys($request->all()), $permitidos);
+
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error'   => 'Parámetros incorrectos o no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
+
+        if (!$request->hasAny($permitidos))
+            abort(response()->json([
+                'mensaje' => 'Debe proporcionar al menos un campo para actualizar.'
+            ], 422));
+
         return $request->validate([
             'nombre' => 'sometimes|string|max:100|unique:materias,nombre,' . $id,
             'descripcion' => 'nullable|string|max:255',
