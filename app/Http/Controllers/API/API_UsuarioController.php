@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 use App\Models\Empleado;
 use App\Models\Usuario;
@@ -221,13 +220,11 @@ class API_UsuarioController extends Controller
         $campos = $request->all();
         $noPermitidos = array_diff(array_keys($campos), $permitidos);
 
-        if (!empty($noPermitidos)) {
-            throw ValidationException::withMessages([
-                'parametros_no_permitidos' => [
-                    'No se pueden actualizar o no existe en la BD: ' . implode(', ', $noPermitidos)
-                ]
-            ]);
-        }
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error'   => 'Parámetros incorrectos o no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
 
         return $request->validate([
             'id_rol' => 'sometimes|exists:roles,id',
@@ -286,13 +283,11 @@ class API_UsuarioController extends Controller
         $recibidos = array_keys($request->all());
         $noPermitidos = array_diff($recibidos, $permitidos);
         
-        if (!empty($noPermitidos)) {
-            throw ValidationException::withMessages([
-                'parametros_no_permitidos' => [
-                    'Parámetros no permitidos: ' . implode(', ', $noPermitidos)
-                ]
-            ]);
-        }
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error'   => 'Parámetros incorrectos o no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
 
         return $request->validate([
             'correo' => 'nullable|string|email|max:150',
