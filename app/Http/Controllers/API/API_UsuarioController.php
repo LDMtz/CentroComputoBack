@@ -4,7 +4,6 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -15,27 +14,7 @@ class API_UsuarioController extends Controller
 {
     public function guardar(Request $request)
     {
-        // Validación conjunta de datos del empleado y del usuario
-        $validator = Validator::make($request->all(), [
-            'id_rol' => 'required|exists:roles,id',
-            'correo' => 'required|email|unique:usuarios,correo',
-            'contrasena' => 'required',
-            'esta_activo' => 'boolean',
-
-            'nombre' => 'required|string',
-            'apellido_paterno' => 'required|string',
-            'apellido_materno' => 'required|string',
-            'fecha_nacimiento' => 'required|date',
-            'telefono' => 'required|string',
-            'url_foto' => 'nullable|string',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'mensaje' => 'Errores de validación',
-                'errores' => $validator->errors()
-            ], 422);
-        }
+        $this->validarRequestGuardar($request);
 
         DB::beginTransaction();
 
@@ -50,6 +29,8 @@ class API_UsuarioController extends Controller
                 'telefono' => $request->telefono,
                 'url_foto' => $request->url_foto,
             ]);
+
+            //TODO: Guardar la foto en el local storage (si viene)
 
             // Crear usuario vinculado al empleado
             $usuario = Usuario::create([
@@ -208,6 +189,72 @@ class API_UsuarioController extends Controller
         ], 200);
     }
 
+    private function validarRequestGuardar(Request $request)
+    {
+        $permitidos = [
+            'id_rol', 'correo', 'contrasena', 'esta_activo',
+            'nombre', 'apellido_paterno', 'apellido_materno',
+            'fecha_nacimiento', 'telefono', 'url_foto'
+        ];
+
+        $campos = $request->all();
+        $noPermitidos = array_diff(array_keys($campos), $permitidos);
+
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error'   => 'Parámetros incorrectos o no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
+
+        return $request->validate([
+            'id_rol' => 'required|exists:roles,id',
+            'correo' => 'required|email|unique:usuarios,correo',
+            'contrasena' => 'required|string',
+            'esta_activo' => 'sometimes|boolean',
+
+            'nombre' => 'required|string|max:100',
+            'apellido_paterno' => 'required|string|max:50',
+            'apellido_materno' => 'required|string|max:50',
+            'fecha_nacimiento' => 'required|date',
+
+            'telefono' => 'required|string|size:10',
+            'url_foto' => 'nullable|string',
+        ], [
+            'id_rol.required' => 'El rol es obligatorio.',
+            'id_rol.exists' => 'El rol seleccionado no existe.',
+
+            'correo.required' => 'El correo es obligatorio.',
+            'correo.email' => 'El correo no es válido.',
+            'correo.unique' => 'El correo ya está registrado.',
+
+            'contrasena.required' => 'La contraseña es obligatoria.',
+            'contrasena.string' => 'La contraseña debe ser texto.',
+
+            'esta_activo.boolean' => 'El estado debe ser verdadero o falso.',
+
+            'nombre.required' => 'El nombre es obligatorio.',
+            'nombre.string' => 'El nombre debe ser texto.',
+            'nombre.max' => 'El nombre no debe superar 100 caracteres.',
+
+            'apellido_paterno.required' => 'El apellido paterno es obligatorio.',
+            'apellido_paterno.string' => 'El apellido paterno debe ser texto.',
+            'apellido_paterno.max' => 'El apellido paterno no debe superar 50 caracteres.',
+
+            'apellido_materno.required' => 'El apellido materno es obligatorio.',
+            'apellido_materno.string' => 'El apellido materno debe ser texto.',
+            'apellido_materno.max' => 'El apellido materno no debe superar 50 caracteres.',
+
+            'fecha_nacimiento.required' => 'La fecha de nacimiento es obligatoria.',
+            'fecha_nacimiento.date' => 'Debe ser una fecha válida.',
+
+            'telefono.required' => 'El teléfono es obligatorio.',
+            'telefono.string' => 'El teléfono debe ser texto.',
+            'telefono.size' => 'El teléfono debe tener exactamente 10 dígitos.',
+
+            'url_foto.string' => 'La URL debe ser texto.'
+        ]);
+    }
+
     private function validarRequestActualizar(Request $request)
     {
         $permitidos = [
@@ -231,11 +278,11 @@ class API_UsuarioController extends Controller
             'contrasena' => 'sometimes|string',
             'esta_activo' => 'sometimes|boolean',
 
-            'nombre' => 'sometimes|string',
-            'apellido_paterno' => 'sometimes|string',
-            'apellido_materno' => 'sometimes|string',
+            'nombre' => 'sometimes|string|max:100',
+            'apellido_paterno' => 'sometimes|string|max:50',
+            'apellido_materno' => 'sometimes|string|max:50',
             'fecha_nacimiento' => 'sometimes|date',
-            'telefono' => 'sometimes|string',
+            'telefono' => 'sometimes|string|size:10',
             'url_foto' => 'sometimes|string|nullable',
         ], [
             'id_rol.exists' => 'El rol proporcionado no existe.',
@@ -243,8 +290,14 @@ class API_UsuarioController extends Controller
             'esta_activo.boolean' => 'El estado debe ser verdadero o falso.',
 
             'nombre.string' => 'El nombre debe ser una cadena.',
+            'nombre.max' => 'El nombre no debe superar 100 caracteres.',
+
             'apellido_paterno.string' => 'El apellido paterno debe ser texto.',
+            'apellido_paterno.max' => 'El apellido paterno no debe superar 50 caracteres.',
+
             'apellido_materno.string' => 'El apellido materno debe ser texto.',
+            'apellido_materno.max' => 'El apellido materno no debe superar 50 caracteres.',
+
             'fecha_nacimiento.date' => 'La fecha debe ser válida.',
             'telefono.string' => 'El teléfono debe ser texto.',
             'url_foto.string' => 'La URL debe ser texto.',
@@ -290,14 +343,14 @@ class API_UsuarioController extends Controller
             ], 422));
 
         return $request->validate([
-            'correo' => 'nullable|string|email|max:150',
+            'correo' => 'nullable|string|email',
             'id_rol' => 'nullable|integer|exists:roles,id',
             'id_empleado' => 'nullable|integer|exists:empleados,id',
             'esta_activo' => 'nullable|boolean',
 
             'nombre' => 'nullable|string|max:100',
-            'apellido_paterno' => 'nullable|string|max:100',
-            'apellido_materno' => 'nullable|string|max:100',
+            'apellido_paterno' => 'nullable|string|max:50',
+            'apellido_materno' => 'nullable|string|max:50',
 
             'id_materia' => 'nullable|integer|exists:materias,id',
 
@@ -307,20 +360,27 @@ class API_UsuarioController extends Controller
         ], [
             'correo.string' => 'El correo debe ser una cadena de texto.',
             'correo.email' => 'El correo debe tener un formato válido.',
-            'correo.max' => 'El correo no debe superar los 150 caracteres.',
+
             'id_rol.integer' => 'El ID del rol debe ser un número entero.',
             'id_rol.exists' => 'El rol seleccionado no existe en el sistema.',
+
             'id_empleado.integer' => 'El ID del empleado debe ser un número entero.',
             'id_empleado.exists' => 'El empleado seleccionado no existe en el sistema.',
+
             'esta_activo.boolean' => 'El estado debe ser verdadero (1) o falso (0).',
+
             'nombre.string' => 'El nombre del empleado debe ser texto.',
             'nombre.max' => 'El nombre del empleado no debe superar los 100 caracteres.',
+
             'apellido_paterno.string' => 'El apellido paterno debe ser texto.',
-            'apellido_paterno.max' => 'El apellido paterno no debe superar los 100 caracteres.',
+            'apellido_paterno.max' => 'El apellido paterno no debe superar los 50 caracteres.',
+
             'apellido_materno.string' => 'El apellido materno debe ser texto.',
-            'apellido_materno.max' => 'El apellido materno no debe superar los 100 caracteres.',
+            'apellido_materno.max' => 'El apellido materno no debe superar los 50 caracteres.',
+
             'id_materia.integer' => 'El ID de la materia debe ser un número entero.',
             'id_materia.exists' => 'La materia seleccionada no existe en el sistema.',
+
             'order_by.in' => 'El valor de order_by no es válido. Los campos permitidos son: correo, id_rol, id_empleado, esta_activo, nombre, apellido_paterno, apellido_materno.',
             'order.in' => 'El orden solo puede ser ascendente (asc) o descendente (desc).',
         ]);

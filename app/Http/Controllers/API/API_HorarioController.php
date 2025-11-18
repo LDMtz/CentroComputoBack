@@ -125,6 +125,17 @@ class API_HorarioController extends Controller
                 00:00, ...,  12:00, 13:00, ..., 23:59
         */
 
+        $permitidos = ['hora_inicio', 'hora_fin', 'esta_activo'];
+
+        $campos = $request->all();
+        $noPermitidos = array_diff(array_keys($campos), $permitidos);
+
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error'   => 'Parámetros incorrectos o no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
+
         $validated = $request->validate([
             'hora_inicio' => 'required|date_format:H:i',
             'hora_fin'    => 'required|date_format:H:i|after:hora_inicio',

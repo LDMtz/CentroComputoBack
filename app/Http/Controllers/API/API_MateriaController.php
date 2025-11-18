@@ -109,6 +109,17 @@ class API_MateriaController extends Controller
 
     protected function validarRequestGuardar(Request $request)
     {   
+        $permitidos = ['nombre', 'descripcion', 'esta_activo'];
+
+        $campos = $request->all();
+        $noPermitidos = array_diff(array_keys($campos), $permitidos);
+
+        if (!empty($noPermitidos))
+            abort(response()->json([
+                'mensaje' => 'Error de validación',
+                'error'   => 'Parámetros incorrectos o no permitidos: ' . implode(', ', $noPermitidos)
+            ], 422));
+            
         $validated = $request->validate([
             'nombre' => 'required|string|max:100|unique:materias,nombre',
             'descripcion' => 'nullable|string|max:255',
