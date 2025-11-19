@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('usuarios', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('id_rol')->constrained('roles');
-            $table->foreignId('id_empleado')->constrained('empleados');
+            $table->foreignId('id_rol')->constrained('roles')->onDelete('cascade');
+            $table->foreignId('id_empleado')->constrained('empleados')->onDelete('cascade');
             $table->string('correo')->unique();
             $table->string('contrasena');
             $table->boolean('esta_activo')->default(true);
