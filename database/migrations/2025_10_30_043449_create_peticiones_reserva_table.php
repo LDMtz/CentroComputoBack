@@ -18,6 +18,7 @@ return new class extends Migration
             $table->foreignId('aula_id')->constrained('aulas')->onDelete('cascade');
             $table->foreignId('tipo_reserva_id')->constrained('tipo_reserva')->onDelete('cascade');
             $table->foreignId('horario_id')->constrained('horarios')->onDelete('cascade');
+            $table->foreignId('grupo_id')->constrained('grupos')->onDelete('cascade');
             $table->foreignId('estatus_peticiones_reserva_id')->constrained('estatus_peticiones_reserva')->onDelete('cascade');
             $table->date('fecha_peticion');
             $table->date('fecha_dia_reservada');

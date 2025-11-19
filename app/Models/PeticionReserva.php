@@ -16,6 +16,7 @@ class PeticionReserva extends Model
         'aula_id',
         'tipo_reserva_id',
         'horario_id',
+        'grupo_id',
         'estatus_peticiones_reserva_id',
         'fecha_peticion',
         'fecha_dia_reservada',
@@ -52,6 +53,11 @@ class PeticionReserva extends Model
     public function horario()
     {
         return $this->belongsTo(Horario::class, 'horario_id');
+    }
+
+    public function grupo()
+    {
+        return $this->belongsTo(Grupo::class, 'grupo_id');
     }
 
     public function estatus()

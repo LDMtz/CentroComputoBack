@@ -32,15 +32,6 @@ return new class extends Migration
      */
     public function down(): void
     {      
-        // Primero se elimina las filas dependientes
-        DB::table('usuarios')->whereIn('role_id', function($q){
-            $q->select('id')->from('roles')
-                ->whereIn('nombre', ['Administrador', 'Maestro']);
-        })->delete();
-
-        // Borrar los roles
-        DB::table('roles')
-            ->whereIn('nombre', ['Administrador', 'Maestro'])
-            ->delete();
+        DB::table('roles')->whereIn('nombre', ['Administrador', 'Maestro'])->delete();
     }
 };
