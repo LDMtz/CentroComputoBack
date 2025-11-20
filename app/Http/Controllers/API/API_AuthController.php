@@ -38,13 +38,8 @@ class API_AuthController extends Controller
         return response()->json([
             'ok' => true,
             'token' => $token,
-            /*
-            'usuario' => [
-                'id' => $usuario->id,
-                'correo' => $usuario->correo,
-                'rol' => $usuario->rol->nombre ?? null,
-                'empleado' => $usuario->empleado,
-            ],*/
+            'token_type' => 'Bearer',
+            'usuario' => $usuario,
         ],200);
     }
 
