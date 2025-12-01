@@ -9,7 +9,7 @@ use App\Http\Controllers\Api\API_AuthController;
 use App\Http\Controllers\API\API_OcupacionController;
 
 
-Route::get('/ocupacion', [API_OcupacionController::class, 'obtenerOcupacion']);
+Route::get('/ocupacion/{usuario_id}', [API_OcupacionController::class, 'obtenerOcupacion']);
 Route::post('/auth/login',[API_AuthController::class, 'iniciar']);
 Route::post('/auth/logout', [API_AuthController::class, 'cerrar'])->middleware('auth:sanctum');
 

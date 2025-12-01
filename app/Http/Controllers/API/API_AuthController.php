@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Usuario;
+use App\Models\Materia;
+use App\Models\UsuarioMateria;
+
 
 class API_AuthController extends Controller
 {
@@ -32,19 +35,29 @@ class API_AuthController extends Controller
             ], 403);
         }
 
+        $materias_maestro = UsuarioMateria::where('usuario_id', $usuario->id)
+                            ->where('esta_activo', true)
+                            ->with('materia')
+                            ->get()
+                            ->map(function($um) {
+                                return $um->materia;
+                            });
+
+
+        
+
         // Generar token con Sanctum
         $token = $usuario->createToken('auth_token')->plainTextToken;
 
         return response()->json([
             'ok' => true,
             'token' => $token,
-            /*
             'usuario' => [
                 'id' => $usuario->id,
                 'correo' => $usuario->correo,
                 'rol' => $usuario->rol->nombre ?? null,
                 'empleado' => $usuario->empleado,
-            ],*/
+                'materias_maestro' => $materias_maestro,            ],
         ],200);
     }
 
