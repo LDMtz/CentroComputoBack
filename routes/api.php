@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\API_HorarioController;
 use App\Http\Controllers\Api\API_MateriaController;
 use App\Http\Controllers\Api\API_AuthController;
 use App\Http\Controllers\API\API_OcupacionController;
+use App\Http\Controllers\API\API_ReservaController;
 
 
 Route::get('/ocupacion/{usuario_id}', [API_OcupacionController::class, 'obtenerOcupacion']);
@@ -28,5 +29,7 @@ Route::delete('/horarios/{id}', [API_HorarioController::class, 'eliminar']);
 Route::post('/materias',[API_MateriaController::class, 'guardar']);
 Route::get('/materias',[API_MateriaController::class, 'listar']);
 Route::get('/materias/{id}',[API_MateriaController::class, 'ver']);
-Route::put('/materias/{id}',[API_MateriaController::class, 'actualizar']);
+Route::patch('/materias/{id}',[API_MateriaController::class, 'actualizar']);
 Route::delete('/materias/{id}', [API_MateriaController::class, 'eliminar']);
+
+Route::post('/reservas',[API_ReservaController::class, 'guardar']);

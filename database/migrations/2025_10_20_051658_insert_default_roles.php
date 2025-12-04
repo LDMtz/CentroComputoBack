@@ -31,10 +31,7 @@ return new class extends Migration
      * Reverse the migrations.
      */
     public function down(): void
-    {
-        // Elimina los roles insertados si se revierte la migración
-        DB::table('roles')
-            ->whereIn('nombre', ['Administrador', 'Maestro'])
-            ->delete();
+    {      
+        DB::table('roles')->whereIn('nombre', ['Administrador', 'Maestro'])->delete();
     }
 };

@@ -3,69 +3,51 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 use App\Models\Empleado;
 use App\Models\Usuario;
 
+use App\Http\Requests\Usuario\GuardarUsuarioRequest;
+use App\Http\Requests\Usuario\ActualizarUsuarioRequest;
+use App\Http\Requests\Usuario\ListarUsuarioRequest;
+
 class API_UsuarioController extends Controller
 {
-    public function guardar(Request $request)
+    public function guardar(GuardarUsuarioRequest $request)
     {
-        // Validación conjunta de datos del empleado y del usuario
-        $validator = Validator::make($request->all(), [
-            'id_rol' => 'required|exists:roles,id',
-            'correo' => 'required|email|unique:usuarios,correo',
-            'contrasena' => 'required',
-            'esta_activo' => 'boolean',
-
-            'nombre' => 'required|string',
-            'apellido_paterno' => 'required|string',
-            'apellido_materno' => 'required|string',
-            'fecha_nacimiento' => 'required|date',
-            'telefono' => 'required|string',
-            'url_foto' => 'nullable|string',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'mensaje' => 'Errores de validación',
-                'errores' => $validator->errors()
-            ], 422);
-        }
+        $validated = $request->validated();
 
         DB::beginTransaction();
 
         try {
             // Crear empleado
             $empleado = Empleado::create([
-                'nombre' => $request->nombre,
-                'apellido_paterno' => $request->apellido_paterno,
-                'apellido_materno' => $request->apellido_materno,
-                'fecha_nacimiento' => $request->fecha_nacimiento,
+                'nombre' => $validated['nombre'],
+                'apellido_paterno' => $validated['apellido_paterno'],
+                'apellido_materno' => $validated['apellido_materno'],
+                'fecha_nacimiento' => $validated['fecha_nacimiento'],
                 'fecha_de_ingreso' => now()->toDateString(),
-                'telefono' => $request->telefono,
-                'url_foto' => $request->url_foto,
+                'telefono' => $validated['telefono'],
+                'url_foto' => $validated['url_foto'] ?? null,
             ]);
+
+            //TODO: Guardar la foto en el local storage (si viene)
 
             // Crear usuario vinculado al empleado
             $usuario = Usuario::create([
-                'id_rol' => $request->id_rol,
+                'id_rol' => $validated['id_rol'],
                 'id_empleado' => $empleado->id,
-                'correo' => $request->correo,
-                'contrasena' => Hash::make($request->contrasena),
+                'correo' => $validated['correo'],
+                'contrasena' => Hash::make($validated['contrasena']),
             ]);
 
             DB::commit();
 
             return response()->json([
                 'mensaje' => 'Usuario y empleado creados correctamente',
-                'usuario' => $usuario,
-                'empleado' => $empleado,
+                'usuario' => $usuario->fresh(['empleado', 'rol']),
             ], 201);
 
         } catch (\Exception $e) {
@@ -93,11 +75,11 @@ class API_UsuarioController extends Controller
         ], 200);
     }
 
-    public function listar(Request $request)
+    public function listar(ListarUsuarioRequest $request)
     {
-        $validated = $this->validarRequestListar($request);
+        $validated = $request->validated();
 
-        $query = Usuario::query()->with(['rol', 'empleado']);
+        $query = Usuario::query()->with(['empleado','rol']);
 
         $this->aplicarFiltrosListar($query, $validated);
         $this->aplicarOrdenamientoListar($query, $validated);
@@ -111,14 +93,14 @@ class API_UsuarioController extends Controller
         ], 200);
     }
 
-    public function actualizar(Request $request, $id)
+    public function actualizar(ActualizarUsuarioRequest $request, $id)
     {
         $usuario = Usuario::with('empleado')->find($id);
 
         if (!$usuario)
             return response()->json(['mensaje' => 'Usuario no encontrado.'], 404);
 
-        $validated = $this->validarRequestActualizar($request);
+        $validated = $request->validated();
 
         // Datos para la tabla usuarios
         $datosUsuario = array_intersect_key($validated, array_flip([
@@ -165,7 +147,7 @@ class API_UsuarioController extends Controller
 
             return response()->json([
                 'mensaje' => 'Usuario actualizado correctamente.',
-                'usuario' => $usuario->fresh('empleado'),
+                'usuario' => $usuario->fresh(['empleado', 'rol']),
             ], 200);
 
         } catch (\Exception $e) {
@@ -206,132 +188,13 @@ class API_UsuarioController extends Controller
 
         return response()->json([
             'mensaje' => 'Usuario y empleado desactivados correctamente.',
-            'usuario' => $usuario->fresh('empleado'),
+            'usuario' => $usuario->fresh(['empleado', 'rol']),
         ], 200);
     }
 
-    private function validarRequestActualizar(Request $request)
-    {
-        $permitidos = [
-            'id_rol','esta_activo','contrasena',
-            'nombre','apellido_paterno','apellido_materno',
-            'fecha_nacimiento', 'telefono', 'url_foto'
-        ];
-
-        // Obtener campos enviados
-        $campos = $request->all();
-        $noPermitidos = array_diff(array_keys($campos), $permitidos);
-
-        if (!empty($noPermitidos)) {
-            throw ValidationException::withMessages([
-                'parametros_no_permitidos' => [
-                    'No se pueden actualizar o no existe en la BD: ' . implode(', ', $noPermitidos)
-                ]
-            ]);
-        }
-
-        return $request->validate([
-            'id_rol' => 'sometimes|exists:roles,id',
-            'contrasena' => 'sometimes|string',
-            'esta_activo' => 'sometimes|boolean',
-
-            'nombre' => 'sometimes|string',
-            'apellido_paterno' => 'sometimes|string',
-            'apellido_materno' => 'sometimes|string',
-            'fecha_nacimiento' => 'sometimes|date',
-            'telefono' => 'sometimes|string',
-            'url_foto' => 'sometimes|string|nullable',
-        ], [
-            'id_rol.exists' => 'El rol proporcionado no existe.',
-            'contrasena.string' => 'La contraseña debe ser un texto.',
-            'esta_activo.boolean' => 'El estado debe ser verdadero o falso.',
-
-            'nombre.string' => 'El nombre debe ser una cadena.',
-            'apellido_paterno.string' => 'El apellido paterno debe ser texto.',
-            'apellido_materno.string' => 'El apellido materno debe ser texto.',
-            'fecha_nacimiento.date' => 'La fecha debe ser válida.',
-            'telefono.string' => 'El teléfono debe ser texto.',
-            'url_foto.string' => 'La URL debe ser texto.',
-        ]);
-    }
-    
-    private function validarRequestListar(Request $request)
-    {
-        /* NOTAS
-            Parámetros disponibles:
-
-            Filtros:
-            - correo: string, exacto
-            - id_rol: entero
-            - id_empleado: entero
-            - esta_activo: 0|1
-            - nombre: string búsqueda parcial
-            - apellido_paterno: string búsqueda parcial
-            - apellido_materno: string búsqueda parcial
-            - id_materia: entero (usuarios que tengan asignada cierta materia)
-
-            Ordenamiento:
-            - order_by:
-                correo, id_rol, id_empleado, esta_activo,
-                nombre, apellido_paterno, apellido_materno
-            - order: asc|desc
-        */
-
-        //Verificar parámetros no permitidos
-        $permitidos = [
-            'correo', 'id_rol', 'id_empleado', 'esta_activo',
-            'nombre', 'apellido_paterno', 'apellido_materno',
-            'id_materia', 'order_by', 'order'
-        ];
-        
-        $recibidos = array_keys($request->all());
-        $noPermitidos = array_diff($recibidos, $permitidos);
-        
-        if (!empty($noPermitidos)) {
-            throw ValidationException::withMessages([
-                'parametros_no_permitidos' => [
-                    'Parámetros no permitidos: ' . implode(', ', $noPermitidos)
-                ]
-            ]);
-        }
-
-        return $request->validate([
-            'correo' => 'nullable|string|email|max:150',
-            'id_rol' => 'nullable|integer|exists:roles,id',
-            'id_empleado' => 'nullable|integer|exists:empleados,id',
-            'esta_activo' => 'nullable|boolean',
-
-            'nombre' => 'nullable|string|max:100',
-            'apellido_paterno' => 'nullable|string|max:100',
-            'apellido_materno' => 'nullable|string|max:100',
-
-            'id_materia' => 'nullable|integer|exists:materias,id',
-
-            'order_by' => 'nullable|in:correo,id_rol,id_empleado,esta_activo,nombre,apellido_paterno,apellido_materno',
-            'order' => 'nullable|in:asc,desc',
-
-        ], [
-            'correo.string' => 'El correo debe ser una cadena de texto.',
-            'correo.email' => 'El correo debe tener un formato válido.',
-            'correo.max' => 'El correo no debe superar los 150 caracteres.',
-            'id_rol.integer' => 'El ID del rol debe ser un número entero.',
-            'id_rol.exists' => 'El rol seleccionado no existe en el sistema.',
-            'id_empleado.integer' => 'El ID del empleado debe ser un número entero.',
-            'id_empleado.exists' => 'El empleado seleccionado no existe en el sistema.',
-            'esta_activo.boolean' => 'El estado debe ser verdadero (1) o falso (0).',
-            'nombre.string' => 'El nombre del empleado debe ser texto.',
-            'nombre.max' => 'El nombre del empleado no debe superar los 100 caracteres.',
-            'apellido_paterno.string' => 'El apellido paterno debe ser texto.',
-            'apellido_paterno.max' => 'El apellido paterno no debe superar los 100 caracteres.',
-            'apellido_materno.string' => 'El apellido materno debe ser texto.',
-            'apellido_materno.max' => 'El apellido materno no debe superar los 100 caracteres.',
-            'id_materia.integer' => 'El ID de la materia debe ser un número entero.',
-            'id_materia.exists' => 'La materia seleccionada no existe en el sistema.',
-            'order_by.in' => 'El valor de order_by no es válido. Los campos permitidos son: correo, id_rol, id_empleado, esta_activo, nombre, apellido_paterno, apellido_materno.',
-            'order.in' => 'El orden solo puede ser ascendente (asc) o descendente (desc).',
-        ]);
-    }
-
+    /*
+        METODOS AUXILIARES
+    */
     private function aplicarFiltrosListar($query, array $validated)
     {
         if (!empty($validated['correo']))
