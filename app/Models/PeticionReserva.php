@@ -26,6 +26,7 @@ class PeticionReserva extends Model
     protected $casts = [
         'fecha_peticion' => 'date:Y-m-d',
         'fecha_dia_reservada' => 'date:Y-m-d',
+        'esta_activo' => 'boolean',
     ];
 
     //Relaciones
