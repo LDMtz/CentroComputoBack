@@ -18,6 +18,7 @@ Route::post('/usuarios',[API_UsuarioController::class, 'guardar']);
 Route::get('/usuarios',[API_UsuarioController::class, 'listar']);
 Route::get('/usuarios/{id}',[API_UsuarioController::class, 'ver']);
 Route::patch('/usuarios/{id}',[API_UsuarioController::class, 'actualizar']);
+Route::patch('/usuarios/cambiar-contrasena', [API_UsuarioController::class, 'cambiarContrasena'])->middleware('auth:sanctum');
 Route::delete('/usuarios/{id}', [API_UsuarioController::class, 'eliminar']);
 
 Route::post('/horarios',[API_HorarioController::class, 'guardar']);
