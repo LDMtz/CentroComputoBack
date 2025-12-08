@@ -5,10 +5,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\API_UsuarioController;
 use App\Http\Controllers\Api\API_HorarioController;
 use App\Http\Controllers\Api\API_MateriaController;
+use App\Http\Controllers\Api\API_AulaController;
+use App\Http\Controllers\Api\API_GrupoController;  // ← NUEVO
 use App\Http\Controllers\Api\API_AuthController;
 use App\Http\Controllers\API\API_OcupacionController;
 use App\Http\Controllers\API\API_ReservaController;
-
 
 Route::get('/ocupacion/{usuario_id}', [API_OcupacionController::class, 'obtenerOcupacion']);
 Route::post('/auth/login',[API_AuthController::class, 'iniciar']);
@@ -31,5 +32,18 @@ Route::get('/materias',[API_MateriaController::class, 'listar']);
 Route::get('/materias/{id}',[API_MateriaController::class, 'ver']);
 Route::patch('/materias/{id}',[API_MateriaController::class, 'actualizar']);
 Route::delete('/materias/{id}', [API_MateriaController::class, 'eliminar']);
+
+
+Route::post('/aulas', [API_AulaController::class, 'guardar']);
+Route::get('/aulas', [API_AulaController::class, 'listar']);
+Route::get('/aulas/{id}', [API_AulaController::class, 'ver']);
+Route::patch('/aulas/{id}', [API_AulaController::class, 'actualizar']);
+Route::delete('/aulas/{id}', [API_AulaController::class, 'eliminar']);
+
+Route::post('/grupos', [API_GrupoController::class, 'guardar']);
+Route::get('/grupos', [API_GrupoController::class, 'listar']);
+Route::get('/grupos/{id}', [API_GrupoController::class, 'ver']);
+Route::patch('/grupos/{id}', [API_GrupoController::class, 'actualizar']);
+Route::delete('/grupos/{id}', [API_GrupoController::class, 'eliminar']);
 
 Route::post('/reservas',[API_ReservaController::class, 'guardar']);

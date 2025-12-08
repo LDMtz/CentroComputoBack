@@ -12,6 +12,7 @@ class Grupo extends Model
 
     protected $fillable = [
         'grupo',
+        'esta_activo', // ← AGREGAR para soft delete
     ];
 
     // Relaciones
@@ -19,4 +20,11 @@ class Grupo extends Model
     {
         return $this->hasMany(PeticionReserva::class, 'grupo_id');
     }
+
+
+    // Por defecto activo
+    protected $attributes = [
+        'esta_activo' => true,
+    ];
+
 }
