@@ -27,8 +27,10 @@ class CambiarContrasenaRequest extends FormRequest
             'contrasena_actual' => [
                 'required',
                 function ($attribute, $value, $fail) {
-                    $usuario = $this->user();
-                    if (!Hash::check($value, $usuario->contrasena)) {
+                    $userId = $this->route('id');
+                    $usuario = Usuario::find($userId);
+
+                    if (!$usuario || !Hash::check($value, $usuario->contrasena)) {
                         $fail('La contraseña actual es incorrecta.');
                     }
                 },

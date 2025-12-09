@@ -16,11 +16,11 @@ use App\Http\Requests\Usuario\CambiarContrasenaRequest;
 
 class API_UsuarioController extends Controller
 {
-    public function cambiarContrasena(CambiarContrasenaRequest $request)
+    public function cambiarContrasena(CambiarContrasenaRequest $request, $id)
     {
         $validated = $request->validated();
 
-        $usuario = $request->user();
+        $usuario = Usuario::findOrFail($id);
         $usuario->contrasena = Hash::make($validated['nueva_contrasena']);
         $usuario->save();
 
