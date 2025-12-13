@@ -12,9 +12,23 @@ use App\Models\Usuario;
 use App\Http\Requests\Usuario\GuardarUsuarioRequest;
 use App\Http\Requests\Usuario\ActualizarUsuarioRequest;
 use App\Http\Requests\Usuario\ListarUsuarioRequest;
+use App\Http\Requests\Usuario\CambiarContrasenaRequest;
 
 class API_UsuarioController extends Controller
 {
+    public function cambiarContrasena(CambiarContrasenaRequest $request, $id)
+    {
+        $validated = $request->validated();
+
+        $usuario = Usuario::findOrFail($id);
+        $usuario->contrasena = Hash::make($validated['nueva_contrasena']);
+        $usuario->save();
+
+        return response()->json([
+            'mensaje' => 'Contraseña actualizada correctamente.',
+        ], 200);
+    }
+
     public function guardar(GuardarUsuarioRequest $request)
     {
         $validated = $request->validated();
