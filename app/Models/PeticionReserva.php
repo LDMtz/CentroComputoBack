@@ -29,6 +29,16 @@ class PeticionReserva extends Model
         'esta_activo' => 'boolean',
     ];
 
+    protected $hidden = [
+        'usuario_id',
+        'materia_id',
+        'aula_id',
+        'tipo_reserva_id',
+        'horario_id',
+        'grupo_id',
+        'estatus_peticiones_reserva_id'
+    ];
+
     //Relaciones
     public function usuario()
     {

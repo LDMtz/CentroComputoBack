@@ -24,8 +24,31 @@ class API_ReservaController extends Controller
 
         return response()->json([
             'mensaje' => 'Petición de reserva creada correctamente',
-            'peticion_reserva' => $peticion->fresh(),
+            'peticion_reserva' => $peticion->load('usuario','materia','aula','tipoReserva','horario','grupo','estatus'),
         ], 201);
+    }
+
+    public function ver($id)
+    {
+        $peticion = PeticionReserva::with([
+            'usuario',
+            'materia',
+            'aula',
+            'tipoReserva',
+            'horario',
+            'grupo',
+            'estatus'
+        ])->find($id);
+
+        if (!$peticion)
+            return response()->json([
+                'mensaje' => 'Petición de reserva no encontrada'
+            ], 404);
+
+        return response()->json([
+            'mensaje' => 'Petición de reserva obtenida correctamente',
+            'peticion_reserva' => $peticion,
+        ], 200);
     }
 
 }
