@@ -8,6 +8,7 @@ use App\Models\PeticionReserva;
 
 use App\Http\Requests\Reserva\GuardarReservaRequest;
 use App\Http\Requests\Reserva\ListarReservaRequest;
+use App\Http\Requests\Reserva\ActualizarReservaRequest;
 
 use App\Http\Resources\ListarReservaResource;
 
@@ -80,6 +81,26 @@ class API_ReservaController extends Controller
             'mensaje' => 'Petición de reserva obtenida correctamente',
             'peticion_reserva' => $peticion,
         ], 200);
+    }
+
+    public function actualizar(ActualizarReservaRequest $request, $id)
+    {
+        $peticion = PeticionReserva::find($id);
+
+        if (!$peticion)
+            return response()->json([
+                'mensaje' => 'Petición de reserva no encontrada.'
+            ], 404);
+
+        $validated = $request->validated();
+
+        $peticion->update($validated);
+
+        return response()->json([
+            'mensaje' => 'Petición de reserva actualizada correctamente.',
+            'peticion_reserva' => $peticion->fresh()->load('usuario','materia','aula','tipoReserva','horario','grupo','estatus'),
+        ], 200);
+
     }
 
     /*
