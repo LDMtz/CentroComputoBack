@@ -103,6 +103,30 @@ class API_ReservaController extends Controller
 
     }
 
+    public function eliminar($id)
+    {
+        $peticion = PeticionReserva::find($id);
+
+        if (!$peticion)
+            return response()->json([
+                'mensaje' => 'Petición de reserva no encontrada.',
+            ], 404);
+
+        if (!$peticion->esta_activo)
+            return response()->json([
+                'mensaje' => 'La petición de reserva ya está inactiva.',
+            ], 409);
+        
+        // Desactivar petición
+        $peticion->esta_activo = false;
+        $peticion->save();
+
+        return response()->json([
+            'mensaje' => 'Petición de reserva desactivada correctamente.',
+            'peticion_reserva' => $peticion->fresh()->load('usuario','materia','aula','tipoReserva','horario','grupo','estatus'),
+        ], 200);
+    }
+
     /*
         METODOS AUXILIARES
     */

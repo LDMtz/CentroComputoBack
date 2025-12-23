@@ -51,3 +51,4 @@ Route::post('/reservas',[API_ReservaController::class, 'guardar']);
 Route::get('/reservas',[API_ReservaController::class, 'listar']);
 Route::get('/reservas/{id}',[API_ReservaController::class, 'ver']);
 Route::patch('/reservas/{id}', [API_ReservaController::class, 'actualizar']);
+Route::delete('/reservas/{id}', [API_ReservaController::class, 'eliminar']);
