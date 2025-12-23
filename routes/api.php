@@ -48,4 +48,5 @@ Route::patch('/grupos/{id}', [API_GrupoController::class, 'actualizar']);
 Route::delete('/grupos/{id}', [API_GrupoController::class, 'eliminar']);
 
 Route::post('/reservas',[API_ReservaController::class, 'guardar']);
+Route::get('/reservas',[API_ReservaController::class, 'listar']);
 Route::get('/reservas/{id}',[API_ReservaController::class, 'ver']);
