@@ -8,45 +8,44 @@ Desde GitLab
 ```bash
 git clone https://gitlab.pero.mx/fic-5-4-2025/equipo-1/controlcentrocomputo-web-y-apis.git
 ```
-Desde GitHub
-```bash
-git clone https://github.com/4N70N1017/Back-End-Centro-de-computo-.git
-```
 
 ### 2. Nos vamos a la rama develop
 ```bash
 git checkout develop
 ```
+> ***NOTA:*** La rama `main` representa la versión estable, mientras que `develop` contiene los cambios más recientes.
 
 ### 3. Instalar dependencias de PHP/Laravel
 ```bash
 composer install
 ```
 
-### 4. Duplicar el `.env.example` y al nuevo reenombrarlo a `.env`
+### 4. Archivo `.env` .
+Por motivos de seguridad, el archivo `.env` no se encuentra versionado. Coloca en la raíz del proyecto el archivo `.env.example` previamente compartido en el grupo y renombralo a `.env`.
 
 ### 5. Generar la Key
 ```bash
 php artisan key:generate
 ```
 
-### 6. Configurar variables de entorno en `.env` (PROXIMAMENTE)
+### 6. Configurar variables de entorno en `.env` para conexión a la base de datos.
 
-### 7. Crear BD y ejecutar migraciones
+Ya que se utiliza PostgreSQL, es necesario configurar las siguientes variables de entorno:
+```env
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=tunombredebd
+DB_USERNAME=tuusuario
+DB_PASSWORD=tucontrasena
+```
+
+> ***NOTA:*** La BD debió haberse creado previamente en el gestor de BD de su preferencia.
+
+### 7. Ejecutar migraciones
 ```bash
 php artisan migrate
 ```
-
-En caso de no existir la BD, te va a preguntar si la quieres crear, le dices que `yes`:
-```bash
-WARN  The SQLite database configured for this application does not exist: C:\Users\leo\Desktop\ccprueba\database\database.sqlite.  
-
-Would you like to create it? (yes/no) [yes]
-❯ yes
-```
-
-> ***NOTA:*** La base de datos en SQLite es temporal.
-
 
 ### 8. Levantar el servidor local
 ```bash
