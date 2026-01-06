@@ -10,8 +10,10 @@ use App\Http\Controllers\Api\API_GrupoController;  // ← NUEVO
 use App\Http\Controllers\Api\API_AuthController;
 use App\Http\Controllers\API\API_OcupacionController;
 use App\Http\Controllers\API\API_ReservaController;
+use App\Http\Controllers\API\API_TipoReservaController;
 
-Route::get('/ocupacion/{usuario_id}', [API_OcupacionController::class, 'obtenerOcupacion']);
+
+Route::post('/ocupacion', [API_OcupacionController::class, 'obtenerOcupacion']);
 Route::post('/auth/login',[API_AuthController::class, 'iniciar']);
 Route::post('/auth/logout', [API_AuthController::class, 'cerrar'])->middleware('auth:sanctum');
 
@@ -52,3 +54,20 @@ Route::get('/reservas',[API_ReservaController::class, 'listar']);
 Route::get('/reservas/{id}',[API_ReservaController::class, 'ver']);
 Route::patch('/reservas/{id}', [API_ReservaController::class, 'actualizar']);
 Route::delete('/reservas/{id}', [API_ReservaController::class, 'eliminar']);
+
+Route::post('/tipos-reserva', [API_TipoReservaController::class, 'guardar']);
+Route::get('/tipos-reserva', [API_TipoReservaController::class, 'listar']);
+Route::get('/tipos-reserva/{id}', [API_TipoReservaController::class, 'ver']);
+Route::patch('/tipos-reserva/{id}', [API_TipoReservaController::class, 'actualizar']);
+Route::delete('/tipos-reserva/{id}', [API_TipoReservaController::class, 'eliminar']);
+
+// ✅ ESPECÍFICAS PRIMERO
+Route::post('/usuarios', [API_UsuarioController::class, 'guardar']);
+Route::get('/usuarios', [API_UsuarioController::class, 'listar']);
+Route::get('/maestro/listarMaestros', [API_UsuarioController::class, 'listarMaestros']); 
+Route::patch('/usuarios/{id}/cambiar-contrasena', [API_UsuarioController::class, 'cambiarContrasena']);
+
+// ✅ PARÁMETROS DESPUÉS
+Route::get('/usuarios/{id}', [API_UsuarioController::class, 'ver']);
+Route::patch('/usuarios/{id}', [API_UsuarioController::class, 'actualizar']);
+Route::delete('/usuarios/{id}', [API_UsuarioController::class, 'eliminar']);
