@@ -7,15 +7,14 @@
 **Método:** PATCH  
 **URI:** `/api/usuarios/{id}`
 
----
 
 ## Input
 
 ### Path Params
 
 | Campo | Tipo    | Obligatorio | Formato | Descripción                         |
-|------|---------|-------------|---------|-------------------------------------|
-| id   | integer | Sí          | entero  | Identificador único del usuario     |
+| ----  | ------- | ----------- | ------- | ----------------------------------- |
+| id    | integer | Sí          | entero  | Identificador único del usuario     |
 
 ### Body: Campos permitidos para actualizar
 
