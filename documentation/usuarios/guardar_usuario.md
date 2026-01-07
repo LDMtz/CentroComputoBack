@@ -38,7 +38,7 @@
 
 
 ### Output
-`200 OK`
+`201 Created`
 ```json
 {
   "mensaje": "Usuario y empleado creados correctamente",
