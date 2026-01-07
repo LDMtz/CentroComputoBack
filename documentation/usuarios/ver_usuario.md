@@ -64,3 +64,4 @@ GET http://localhost:8000/api/usuarios/1
   "mensaje": "Usuario no encontrado"
 }
 ```
+---
