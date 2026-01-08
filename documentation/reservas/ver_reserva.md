@@ -63,8 +63,8 @@ GET http://localhost:8000/api/reservas/4
     },
     "horario": {
       "id": 1,
-      "hora_inicio": "13:00:00",
-      "hora_fin": "14:00:00",
+      "hora_inicio": "13:00",
+      "hora_fin": "14:00",
       "esta_activo": false
     },
     "grupo": {
