@@ -12,9 +12,9 @@
 
 ### Path Params
 
-| Campo | Tipo    | Obligatorio | Formato | Descripción                       |
-|------|---------|-------------|---------|-----------------------------------|
-| id   | integer | Sí          | entero  | Identificador único del horario   |
+| Campo | Tipo    | Obligatorio | Formato | Descripción                     |
+| ----- | ------- | ----------- | ------- | ------------------------------- |
+| id    | integer | Sí          | entero  | Identificador único del horario |
 
 ---
 ### Ejemplo:
