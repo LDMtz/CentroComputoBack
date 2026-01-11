@@ -107,9 +107,36 @@ class API_UsuarioController extends Controller
         ], 200);
     }
 
+public function listarMaestros() // ✅ Sin $request
+    {
+        $maestros = DB::table('usuarios')
+            ->join('empleados', 'usuarios.id_empleado', '=', 'empleados.id')
+            ->where('usuarios.esta_activo', true)
+            ->where('empleados.esta_activo', true)
+            ->select([
+                'usuarios.id',
+                DB::raw("TRIM(
+                    COALESCE(empleados.nombre, '') || ' ' || 
+                    COALESCE(empleados.apellido_paterno, '') || ' ' ||
+                    COALESCE(empleados.apellido_materno, '')
+                ) as nombre_completo")
+            ])
+            ->orderBy('empleados.apellido_paterno')
+            ->get();
+
+        return response()->json([
+            'mensaje' => 'Maestros encontrados',
+            'total' => $maestros->count(),
+            'maestros' => $maestros
+        ], 200);
+    }
+
+
+
+
     public function actualizar(ActualizarUsuarioRequest $request, $id)
     {
-        $usuario = Usuario::with('empleado')->find($id);
+        $usuario = Usuario::with(relations: 'empleado')->find($id);
 
         if (!$usuario)
             return response()->json(['mensaje' => 'Usuario no encontrado.'], 404);
