@@ -25,8 +25,8 @@ class API_OcupacionController extends Controller
 
         $todasReservas = PeticionReserva::with(['usuario.empleado', 'aula', 'horario'])
             ->where('esta_activo', true)
-            ->where('estatus_peticiones_reserva_id', '!=', 0)
-            ->whereDate('fecha_peticion', $fechaOcupacion)
+            ->where('estatus_peticiones_reserva_id', '!=', 3)
+            ->whereDate('fecha_dia_reservada', $fechaOcupacion)
             ->get();
 
         $ocupacion = [];
@@ -53,7 +53,7 @@ class API_OcupacionController extends Controller
                         $esPropia && $estadoBackend === 'Reservado' => 'Tu Reservación',
                         $estadoBackend === 'Reservado' => 'Reservado',
                         $estadoBackend === 'Ocupado' => 'Ocupado',
-                        default => 'Ocupado'
+                        default => 'Disponible'
                     };
 
                     $nombreEmpleado = $reserva->usuario->empleado 
