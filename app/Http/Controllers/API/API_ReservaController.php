@@ -9,6 +9,7 @@ use App\Models\PeticionReserva;
 use App\Http\Requests\Reserva\GuardarReservaRequest;
 use App\Http\Requests\Reserva\ListarReservaRequest;
 use App\Http\Requests\Reserva\ActualizarReservaRequest;
+use Illuminate\Support\Facades\DB;  // ← AGREGAR ESTA LÍNEA
 
 use App\Http\Resources\ListarReservaResource;
 
@@ -59,6 +60,81 @@ class API_ReservaController extends Controller
             'peticiones_reserva' => ListarReservaResource::collection($peticiones),
         ], 200);
     }
+
+public function listarDetallado()
+{
+    $resultados = DB::select("
+        select 
+        pr.id reserva_id,
+        concat(e.nombre , ' ' , e.apellido_paterno ,' ' , e.apellido_materno) nombre_maestro,
+        u.correo,
+        concat(tr.nombre, ' de ', m.nombre) tipo_reserva_materia,
+        a.nombre,
+        pr.fecha_peticion,
+        pr.fecha_dia_reservada,
+        epr.nombre nombre_estatus_reserva,
+        h.hora_inicio horaInicio,
+        h.hora_fin horaFin,
+        p.nombre prioridad,
+        pr.aula_id,
+        pr.materia_id,
+        pr.tipo_reserva_id,
+        pr.horario_id
+        from peticiones_reserva pr 
+        inner join usuarios u on u.id = pr.usuario_id
+        inner join empleados e on e.id = u.id_empleado
+        inner join materias m on m.id = pr.materia_id
+        inner join aulas a on a.id = pr.aula_id
+        inner join tipo_reserva tr on tr.id = pr.tipo_reserva_id
+        inner join prioridad p on tr.prioridad_id = p.id
+        inner join horarios h on h.id = pr.horario_id
+        inner join estatus_peticiones_reserva epr on epr.id = pr.estatus_peticiones_reserva_id
+        inner join grupos g on g.id = pr.grupo_id
+        WHERE pr.fecha_dia_reservada >= CURRENT_DATE and pr.esta_activo = true
+        order by fecha_dia_reservada DESC;
+    ");
+
+    return response()->json([
+        'mensaje' => 'Reservas futuras obtenidas correctamente',
+        'total' => count($resultados),
+        'reservas' => $resultados,
+    ], 200);
+}
+
+public function aceptarReserva(ActualizarReservaRequest $request, $id)
+{
+    $peticion = PeticionReserva::find($id);
+
+    if (!$peticion) {
+        return response()->json([
+            'mensaje' => 'Petición de reserva no encontrada.'
+        ], 404);
+    }
+
+    // ✅ PASO 1: Actualizar la reserva actual (ID específico) a estatus 2
+    $peticion->update([
+        'estatus_peticiones_reserva_id' => 2
+    ]);
+
+    // ✅ PASO 2: Actualizar TODAS las reservas con mismo aula_id, horario_id, fecha_peticion a estatus 3
+    $actualizadas = PeticionReserva::where('aula_id', $request->aula_id)
+        ->where('horario_id', $request->horario_id)
+        ->where('fecha_dia_reservada', $request->fecha_dia_reservada)
+        ->where('id', '!=', $id)  // ← ¡ESTA ES LA CLAVE!
+        ->update(['estatus_peticiones_reserva_id' => 3]);
+
+    return response()->json([
+        'mensaje' => 'Reserva actualizada correctamente',
+        'reserva_actual_id' => $id,
+        'estatus_reserva_actual' => 2,
+        'reservas_actualizadas' => $actualizadas,
+        'detalle' => "Reserva ID {$id} → estatus 2, {$actualizadas} reserva(s) → estatus 3"
+    ], 200);
+}
+
+
+
+
 
     public function ver($id)
     {
