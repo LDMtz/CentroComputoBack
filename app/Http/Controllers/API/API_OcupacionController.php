@@ -64,11 +64,11 @@ class API_OcupacionController extends Controller
                         ? ($estadoBackend === 'Solicitada' ? 'Tu solicitud pendiente' : 'Tu Reservación')
                         : "Prof. {$nombreEmpleado}";
 
-                    // ✅ ID SOLO para Solicitada (estatus 1) o Reservado (estatus 2)
+                    // ID SOLO para Solicitada (estatus 1) o Reservado (estatus 2)
                     $reservaId = in_array($estatusId, [1, 2]) ? $reserva->id : null;
 
                     $ocupacion[] = [
-                        'reserva_id' => $reservaId,  // ✅ NUEVO: ID reserva (null si Ocupado)
+                        'reserva_id' => $reservaId,  // NUEVO: ID reserva (null si Ocupado)
                         'aula' => $aula->id,
                         'usuario_id' => $reserva->usuario_id,
                         'empleado_id' => $reserva->usuario->id_empleado ?? null,
