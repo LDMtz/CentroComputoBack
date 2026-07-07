@@ -107,39 +107,6 @@ class API_UsuarioController extends Controller
         ], 200);
     }
 
-public function listarMaestros()
-{
-    $maestros = DB::table('usuarios')
-        ->join('empleados', 'usuarios.id_empleado', '=', 'empleados.id')
-        ->select([
-            'usuarios.id',
-            DB::raw("TRIM(
-                COALESCE(empleados.nombre, '') || ' ' || 
-                COALESCE(empleados.apellido_paterno, '') || ' ' ||
-                COALESCE(empleados.apellido_materno, '')
-            ) as nombre"),
-            'usuarios.correo as email',
-            'empleados.fecha_de_ingreso as fechaRegistro',
-            DB::raw("NULL as ultimoAcceso"),  // Pendiente para implementar después
-            DB::raw("CASE 
-                WHEN usuarios.esta_activo THEN 'activo' 
-                ELSE 'inactivo' 
-            END as estado")
-        ])
-        ->orderBy('empleados.apellido_paterno')
-        ->get();
-
-    return response()->json([
-        'mensaje' => 'Maestros encontrados',
-        'total' => $maestros->count(),
-        'maestros' => $maestros
-    ], 200);
-}
-
-
-
-
-
     public function actualizar(ActualizarUsuarioRequest $request, $id)
     {
         $usuario = Usuario::with(relations: 'empleado')->find($id);
